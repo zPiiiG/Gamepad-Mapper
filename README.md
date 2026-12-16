@@ -89,7 +89,7 @@ Poi chiudi e riapri PowerShell e rilancia lo script.
 
 ### Pubblicare una nuova versione
 
-Carica un tag che inizia con `v` (per esempio `v1.0`): GitHub Actions compila l'exe su Windows, crea `GamepadMapper.zip`
+Crea una release dalla pagina di GitHub (o carica un tag che inizia con `v`, per esempio `v1.0`): GitHub Actions compila l'exe su Windows, crea `GamepadMapper.zip`
 e lo pubblica nella pagina delle release con la sua impronta SHA-256.
 Se nei Secrets del repository c'è `VT_API_KEY` (chiave gratuita di virustotal.com), lo zip viene anche analizzato da VirusTotal.
 

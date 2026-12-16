@@ -1,4 +1,5 @@
-# Compila Gamepad Mapper su Windows e pubblica lo zip come release quando si carica un tag "v*" (es. v1.0).
+# Compila Gamepad Mapper su Windows e pubblica lo zip come release quando si carica un tag "v*" (es. v1.0)
+# oppure quando si crea una release dalla pagina di GitHub.
 # Se nei Secrets del repository c'e' VT_API_KEY (chiave gratuita di virustotal.com),
 # lo zip viene anche analizzato da VirusTotal e il link al risultato viene aggiunto alla release.
 name: Release
@@ -6,6 +7,8 @@ name: Release
 on:
   push:
     tags: ['v*']
+  release:
+    types: [published]
   workflow_dispatch:
 
 permissions:
@@ -39,7 +42,7 @@ jobs:
 
   release:
     needs: build
-    if: startsWith(github.ref, 'refs/tags/')
+    if: startsWith(github.ref, 'refs/tags/') || github.event_name == 'release'
     runs-on: ubuntu-latest
     env:
       VT_API_KEY: ${{ secrets.VT_API_KEY }}
@@ -54,6 +57,7 @@ jobs:
       - name: Pubblica la release
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ github.ref_name }}
           files: GamepadMapper.zip
           body: |
             ## Gamepad Mapper
