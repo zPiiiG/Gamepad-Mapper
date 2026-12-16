@@ -1,0 +1,8 @@
+{
+  "name": "pad-images",
+  "private": true,
+  "type": "module",
+  "description": "Scarica e prepara le immagini dei controller per Gamepad Mapper",
+  "scripts": { "update": "node update.mjs" },
+  "dependencies": { "playwright": "^1.49.0" }
+}

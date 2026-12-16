@@ -3,9 +3,11 @@
 
 mod app;
 mod config;
+mod hid;
 mod icon;
 mod inject;
 mod input;
+mod pad_model;
 mod tray;
 
 fn main() -> eframe::Result {

@@ -1,11 +1,13 @@
 //! Interfaccia grafica.
 
 use crate::config::{self, Action, CloseAction, Config, KEYS, PadInput, StickMode, ThemeChoice};
-use crate::input::{self, LiveState, Shared};
+use crate::input::{self, LiveState, PadInfo, Shared};
+use crate::pad_model::PadModel;
 use crate::tray::TrayRequests;
 use egui::{
     Align2, Color32, FontId, Id, Modal, Pos2, Rect, RichText, Sense, Stroke, StrokeKind, vec2,
 };
+use std::collections::HashMap;
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use std::thread::JoinHandle;
@@ -28,6 +30,8 @@ pub struct MapperApp {
     tray_req: Arc<TrayRequests>,
     tray_error: Option<String>,
     thread: Option<JoinHandle<()>>,
+    /// Immagini dei controller già caricate come texture.
+    pad_textures: HashMap<&'static str, egui::TextureHandle>,
 }
 
 enum CloseChoice {
@@ -65,6 +69,7 @@ impl MapperApp {
             tray_req,
             tray_error,
             thread: Some(thread),
+            pad_textures: HashMap::new(),
         }
     }
 
@@ -181,15 +186,52 @@ impl MapperApp {
         });
     }
 
+    /// Texture dell'immagine del controller (caricata la prima volta che serve).
+    fn pad_texture(&mut self, ctx: &egui::Context, model: PadModel, dark: bool) -> egui::TextureHandle {
+        let img = model.image(dark);
+        self.pad_textures
+            .entry(img.key)
+            .or_insert_with(|| {
+                let rgba = image::load_from_memory_with_format(img.png, image::ImageFormat::Png)
+                    .expect("immagine del controller non valida")
+                    .to_rgba8();
+                let size = [rgba.width() as usize, rgba.height() as usize];
+                let color = egui::ColorImage::from_rgba_unmultiplied(size, rgba.as_raw());
+                ctx.load_texture(img.key, color, egui::TextureOptions::LINEAR)
+            })
+            .clone()
+    }
+
+    /// Immagine e nome del modello del controller in uso.
+    fn pad_picture(&mut self, ui: &mut egui::Ui, pad: &PadInfo) {
+        let model = self.cfg.pad_image.unwrap_or(pad.model);
+        let tex = self.pad_texture(ui.ctx(), model, ui.visuals().dark_mode);
+        let s = tex.resolution_vec2();
+        let scale = (ui.available_width().min(340.0) / s.x).min(200.0 / s.y).min(1.0);
+        ui.vertical_centered(|ui| {
+            ui.add(egui::Image::from_texture(&tex).fit_to_exact_size(s * scale));
+            ui.label(RichText::new(model.label()).strong());
+            let how = if self.cfg.pad_image.is_some() {
+                "Immagine scelta nelle Impostazioni"
+            } else {
+                "Riconosciuto automaticamente"
+            };
+            ui.label(RichText::new(how).small().weak());
+        });
+    }
+
     fn side_panel(&mut self, ui: &mut egui::Ui) {
         ui.add_space(6.0);
-        match self
+        let active_pad = self
             .live
             .active
             .and_then(|id| self.live.pads.iter().find(|p| p.id == id))
-        {
+            .cloned();
+        match &active_pad {
             Some(p) => {
                 ui.label(RichText::new(format!("✔ {}", p.name)).color(GREEN).strong());
+                ui.add_space(4.0);
+                self.pad_picture(ui, p);
             }
             None => {
                 ui.label(RichText::new("Nessun gamepad rilevato").strong());
@@ -205,14 +247,9 @@ impl MapperApp {
         ui.add_space(8.0);
 
         let threshold = self.cfg.trigger_threshold;
-        let xbox = self
-            .live
-            .active
-            .and_then(|id| self.live.pads.iter().find(|p| p.id == id))
-            .is_some_and(|p| {
-                let n = p.name.to_lowercase();
-                n.contains("xbox") || n.contains("xinput")
-            });
+        let xbox = active_pad
+            .as_ref()
+            .is_some_and(|p| self.cfg.pad_image.unwrap_or(p.model).xbox_layout());
         if xbox {
             draw_xbox(ui, &self.live, threshold);
         } else {
@@ -375,6 +412,23 @@ impl MapperApp {
                             egui::Slider::new(&mut self.cfg.scroll_speed, 2.0..=40.0)
                                 .suffix(" scatti/s"),
                         );
+                        ui.end_row();
+
+                        ui.label("Immagine del controller");
+                        let auto = "Automatica";
+                        egui::ComboBox::from_id_salt("pad_image")
+                            .selected_text(self.cfg.pad_image.map_or(auto, |m| m.label()))
+                            .show_ui(ui, |ui| {
+                                ui.selectable_value(&mut self.cfg.pad_image, None, auto);
+                                for m in PadModel::ALL {
+                                    ui.selectable_value(&mut self.cfg.pad_image, Some(m), m.label());
+                                }
+                            })
+                            .response
+                            .on_hover_text(
+                                "Con XInput Windows non sempre dice che pad è collegato: \
+                                 se l'immagine è sbagliata sceglila qui.",
+                            );
                         ui.end_row();
 
                         ui.label("Alla chiusura (X)");

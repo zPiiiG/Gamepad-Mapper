@@ -3,6 +3,7 @@
 
 use crate::config::{Action, Config, PadInput, StickMode};
 use crate::inject::{Injector, MouseBtn};
+use crate::pad_model::{self, PadModel};
 use gilrs::{Axis, Button, EventType, GamepadId, Gilrs};
 use std::collections::HashSet;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -13,6 +14,8 @@ use std::time::{Duration, Instant};
 pub struct PadInfo {
     pub id: usize,
     pub name: String,
+    /// Modello riconosciuto (serve per mostrare l'immagine giusta).
+    pub model: PadModel,
 }
 
 /// Stato in tempo reale mostrato dall'interfaccia.
@@ -90,6 +93,10 @@ fn run(shared: Arc<Shared>, ctx: egui::Context) {
     let mut injector = Injector::new();
     let mut last_tick = Instant::now();
     let mut last_input: Option<PadInput> = None;
+    // Dispositivi HID collegati: si aggiornano ogni tanto, la lista cambia di rado.
+    let mut hid_models: Vec<PadModel> = Vec::new();
+    let mut last_hid_scan: Option<Instant> = None;
+    let mut last_pad_count = usize::MAX;
 
     while !shared.quit.load(Ordering::Relaxed) {
         let now = Instant::now();
@@ -121,13 +128,31 @@ fn run(shared: Arc<Shared>, ctx: egui::Context) {
         // Un pad può essersi collegato/scollegato durante la lettura eventi.
         let active_id = pick_active(&gilrs, selected);
 
+        let pad_count = gilrs.gamepads().count();
+        if pad_count != last_pad_count
+            || last_hid_scan.is_none_or(|t| now.duration_since(t) > Duration::from_secs(3))
+        {
+            hid_models = crate::hid::connected_models();
+            last_hid_scan = Some(now);
+            last_pad_count = pad_count;
+        }
+
         let cfg = shared.config.lock().unwrap().clone();
+        let mut xinput_seen = 0;
         let mut live = LiveState {
             pads: gilrs
                 .gamepads()
-                .map(|(id, g)| PadInfo {
-                    id: usize::from(id),
-                    name: g.name().to_owned(),
+                .map(|(id, g)| {
+                    let ids = g.vendor_id().zip(g.product_id());
+                    let xinput_index = ids.is_none().then(|| {
+                        xinput_seen += 1;
+                        xinput_seen - 1
+                    });
+                    PadInfo {
+                        id: usize::from(id),
+                        name: g.name().to_owned(),
+                        model: pad_model::detect(g.name(), ids, xinput_index, &hid_models),
+                    }
                 })
                 .collect(),
             active: active_id.map(usize::from),

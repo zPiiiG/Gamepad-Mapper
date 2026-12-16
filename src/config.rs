@@ -225,6 +225,8 @@ pub struct Config {
     pub left_stick: StickMode,
     pub right_stick: StickMode,
     pub mappings: BTreeMap<PadInput, Action>,
+    /// Immagine del controller scelta a mano (None = riconoscimento automatico).
+    pub pad_image: Option<crate::pad_model::PadModel>,
 }
 
 impl Default for Config {
@@ -269,6 +271,7 @@ impl Default for Config {
             left_stick: StickMode::Mouse,
             right_stick: StickMode::Keys,
             mappings,
+            pad_image: None,
         }
     }
 }

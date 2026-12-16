@@ -34,6 +34,11 @@ Prima versione pubblicata. Riassume tutto il lavoro fatto finora.
   il riempimento diventa verde oltre la soglia, segnata da un trattino. Le barre separate sono state tolte.
 - Tolta la sezione "Diagnostica" usata temporaneamente per controllare il movimento del mouse.
 
+### Riconoscimento del modello
+- Il programma riconosce il modello di controller (Xbox 360/One/Series, PS4, PS5, Switch Pro, Joy-Con) dai codici USB/Bluetooth
+  e ne mostra l'immagine, anche quando XInput lo presenta come Xbox. L'immagine si può scegliere a mano nelle Impostazioni.
+- Immagini prese da progetti open source (fonti in `assets/pads/CREDITS.md`), preparate con lo script `tools/pad-images/`.
+
 ### Compilazione
 - Script `build.ps1`: controlla Rust e i Build Tools di Visual Studio, propone di installarli se mancano,
   compila in release e copia l'exe in `dist\GamepadMapper.exe`. Opzioni `-Run`, `-DebugBuild`, `-Clean`.

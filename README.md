@@ -36,6 +36,7 @@ lettura del controller con [gilrs](https://gitlab.com/gilrs-project/gilrs) e ico
 ## Funzioni
 
 - **Rilevamento automatico del pad.** Il controller viene riconosciuto da solo. Se ne colleghi più di uno, scegli quale usare dal menu **Controller** in alto.
+- **Immagine del controller giusto.** Riconosce il modello (Xbox 360/One/Series, PS4, PS5, Switch Pro, Joy-Con) e ne mostra l'immagine. Se sbaglia puoi sceglierla a mano in **Impostazioni**.
 - **Disegno del controller in stile Xbox.** I tasti premuti si colorano (A, B, X e Y con i loro colori) e gli stick si spostano mentre li muovi.
 - **Grilletti analogici nel disegno.** LT e RT si riempiono dal basso, nel punto in cui stanno sul pad, con la percentuale di pressione (0–100%) sopra.
   Il riempimento diventa verde quando superi la soglia, segnata da un trattino accanto a ogni grilletto e regolabile nelle impostazioni.
@@ -95,7 +96,10 @@ Se nei Secrets del repository c'è `VT_API_KEY` (chiave gratuita di virustotal.c
 ## Note
 
 - Su Windows il pad viene letto con **XInput**, così le mappature funzionano anche quando la finestra del programma non è in primo piano (giochi, Blocco note…).
-  XInput riconosce i controller Xbox e quelli compatibili: per questo viene mostrato sempre il disegno Xbox.
+  XInput riconosce i controller Xbox e quelli compatibili.
+- Con XInput Windows chiama "Xbox" ogni pad: per capire il modello vero il programma guarda i controller USB/Bluetooth collegati
+  (così un DualSense usato con DS4Windows o Steam mostra l'immagine PS5). Se un programma come HidHide nasconde il pad originale,
+  compare l'immagine Xbox: in quel caso scegli l'immagine in **Impostazioni**.
 - I controller **PlayStation** funzionano passando da Steam Input o DS4Windows.
 - Il tasto **Guide/Home** non viene letto da XInput, quindi una sua assegnazione non ha effetto.
 - I tasti vengono inviati con gli scancode (`SendInput`), quindi funzionano anche nella maggior parte dei giochi.
@@ -113,7 +117,11 @@ Se nei Secrets del repository c'è `VT_API_KEY` (chiave gratuita di virustotal.c
 | `src/tray.rs` | icona e menu nella tray |
 | `src/config.rs` | impostazioni, tasti disponibili, salvataggio |
 | `src/icon.rs` | caricamento delle icone |
+| `src/pad_model.rs` | riconoscimento del modello di controller e immagini |
+| `src/hid.rs` | elenco dei controller USB/Bluetooth collegati (codici VID/PID) |
 | `assets/` | icone: `icon.ico` (exe), `icon.png` (finestra), `tray.png` (tray) |
+| `assets/pads/` | immagini dei controller (fonti e licenze in `CREDITS.md`) |
+| `tools/pad-images/` | script Node che riscarica e prepara le immagini dei controller |
 | `build.rs` | incorpora l'icona nell'exe |
 | `build.ps1` | script PowerShell che controlla i requisiti e compila |
 | `.github/workflows/release.yml` | compilazione e pubblicazione automatica delle release |
@@ -127,5 +135,6 @@ Se nei Secrets del repository c'è `VT_API_KEY` (chiave gratuita di virustotal.c
 
 ## Crediti
 
-Xbox è un marchio di Microsoft. Questo progetto non è collegato a Microsoft né ai produttori dei controller.
+Le immagini dei controller vengono da progetti open source (licenze MIT e BSD): fonti e autori sono in [`assets/pads/CREDITS.md`](assets/pads/CREDITS.md).
+Xbox, PlayStation e Nintendo Switch sono marchi dei rispettivi proprietari. Questo progetto non è collegato a loro né ai produttori dei controller.
 Realizzato con l'aiuto dell'IA.
