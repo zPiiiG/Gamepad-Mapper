@@ -1,0 +1,76 @@
+# Compila Gamepad Mapper su Windows e pubblica lo zip come release quando si carica un tag "v*" (es. v1.0).
+# Se nei Secrets del repository c'e' VT_API_KEY (chiave gratuita di virustotal.com),
+# lo zip viene anche analizzato da VirusTotal e il link al risultato viene aggiunto alla release.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Scarica il repository
+        uses: actions/checkout@v4
+
+      - name: Installa Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Compila in release
+        run: cargo build --release --locked
+
+      - name: Crea lo zip
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force out\GamepadMapper | Out-Null
+          Copy-Item target\release\gamepad_mapper.exe out\GamepadMapper\GamepadMapper.exe
+          Copy-Item README.md, LEGGIMI.txt out\GamepadMapper\
+          Compress-Archive -Path out\GamepadMapper -DestinationPath GamepadMapper.zip -Force
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GamepadMapper
+          path: GamepadMapper.zip
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    env:
+      VT_API_KEY: ${{ secrets.VT_API_KEY }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: GamepadMapper
+
+      - name: Calcola SHA-256
+        run: echo "SHA256=$(sha256sum GamepadMapper.zip | cut -d' ' -f1)" >> "$GITHUB_ENV"
+
+      - name: Pubblica la release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: GamepadMapper.zip
+          body: |
+            ## Gamepad Mapper
+
+            **Scarica `GamepadMapper.zip` qui sotto (Assets)**, estrailo e fai doppio clic su `GamepadMapper.exe`.
+            Istruzioni complete nel file `LEGGIMI.txt` e nel README.
+
+            L'eseguibile è compilato automaticamente da GitHub Actions a partire dal codice sorgente di questo repository.
+
+            | File | SHA-256 | VirusTotal |
+            |---|---|---|
+            | GamepadMapper.zip | `${{ env.SHA256 }}` | [Vedi analisi](https://www.virustotal.com/gui/file/${{ env.SHA256 }}) |
+
+      - name: Analisi VirusTotal
+        if: env.VT_API_KEY != ''
+        uses: crazy-max/ghaction-virustotal@v4
+        with:
+          vt_api_key: ${{ secrets.VT_API_KEY }}
+          update_release_body: true
+          files: GamepadMapper.zip

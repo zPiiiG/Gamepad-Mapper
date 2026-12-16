@@ -1,0 +1,6 @@
+# Si pubblicano solo il codice sorgente, le icone e gli script.
+# I file di compilazione e l'eseguibile restano sul PC (l'exe si scarica dalle release).
+/target
+/dist
+*.exe
+*.pdb

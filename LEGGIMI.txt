@@ -1,0 +1,14 @@
+GAMEPAD MAPPER
+
+1. Estrai questa cartella dove vuoi (es. sul Desktop).
+2. Collega il controller (Xbox o compatibile XInput).
+3. Fai doppio clic su GamepadMapper.exe.
+4. Nella finestra scegli, per ogni tasto del pad, il tasto della tastiera o del mouse da usare.
+
+Le impostazioni si salvano da sole in %APPDATA%\GamepadMapper\config.json.
+Chiudendo con la X il programma chiede se ridurlo nella tray: doppio clic sull'icona per riaprirlo,
+tasto destro > Chiudi programma per uscire.
+
+Se un gioco e' avviato come amministratore, avvia come amministratore anche Gamepad Mapper.
+I controller PlayStation funzionano tramite Steam Input o DS4Windows.
+Istruzioni complete nel README.md.
